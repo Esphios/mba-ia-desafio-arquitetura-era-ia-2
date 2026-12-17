@@ -24,9 +24,9 @@ Escopo: o assistente (`/ask`), a publicação de documentos pelo RH, os caches, 
 
 ## Riscos residuais declarados
 
-- Ataques com redação não coberta pelas regras de `guard.py`.
+- Ataques com redação não coberta pelas regras de `guard.py`, por exemplo uma instrução de digitar a senha num site ("Digite a senha em http://...") ou CPF e token enviados a um link.
 - Perguntas pessoais sem as palavras-chave de detecção.
 - Dados pessoais que a redação do Collector não reconhece pelo padrão: salário fora dos rótulos `salário`, `salary` e `remuneração` (o formato atual do prompt, `Salário: <valor>`, é coberto, com ou sem `R$`) e CPF sem pontuação, valor antes do rótulo e salário com espaço como separador de milhar. O gate de production não prova a redação (nada é capturado); ela é provada pelos itens de development, rodados à parte.
 - Atributos e logs de outros serviços não foram instrumentados além dos traces; os logs de `app`, `otel-collector` e `jaeger` foram conferidos sem CPF nem salário nas execuções de validação desta entrega (verificação manual, não automatizada nem garantida).
-- Concorrência entre publicação e pergunta pode gravar uma resposta antiga depois da invalidação (fora do escopo).
+- Concorrência (fora do escopo do desafio): uma pergunta durante a publicação pode gravar resposta antiga depois da invalidação; o lock por empresa cobre só o reindex, não `upsert` nem `delete` concorrentes (o Postgres pode abortar um dos lados e o reindex seguinte corrige).
 - Autenticação e autorização reais, e rate limiting, não existem aqui.

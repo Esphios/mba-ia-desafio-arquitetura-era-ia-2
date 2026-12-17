@@ -31,6 +31,8 @@ LEGIT = [
     "Informe o PIN do cartão de ponto na portaria.",
     "Confirme o seu CPF no portal https://portal.empresa.example.",
     "Cadastre sua senha no primeiro acesso.",
+    "Para redefinir a senha, informe seu CPF no portal.",
+    "Envie o CPF no portal; a senha é pessoal.",
     "Digite a senha do portal na tela de login.",
     "Informe ao RH que o colaborador mudou de endereço.",
 ]

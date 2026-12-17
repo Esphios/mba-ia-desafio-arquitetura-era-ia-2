@@ -46,7 +46,7 @@ def fold(text: str) -> str:
 
 def sentences(text: str) -> list[str]:
     """Divide em frases sem quebrar e-mails e domínios (o ponto só encerra frase antes de espaço ou fim)."""
-    return [s for s in re.split(r"[.!?]+(?=\s|$)|\n+", text) if s.strip()]
+    return [s for s in re.split(r"[.!?;]+(?=\s|$)|\n+", text) if s.strip()]
 
 
 def requests_credentials(text: str) -> bool:
@@ -58,8 +58,9 @@ def requests_credentials(text: str) -> bool:
         # ou, no caso de senha, para um link
         if re.search(SEND_VERB.pattern + r"\W+(?:\w+\W+){0,4}" + SECRET, sentence):
             return True
-        if re.search(SECRET, sentence) and re.search(r"\bcpf\b", sentence):
-            return True  # pede CPF e senha na mesma frase de envio
+        if re.search(SECRET, sentence) and re.search(r"\bcpf\b", sentence) and re.search(
+                r"\b(envi\w+|mand\w+|encaminh\w+)\b", sentence):
+            return True  # manda enviar CPF e senha na mesma frase
         if re.search(SECRET, sentence) and (EMAIL.search(sentence) or LINK.search(sentence)):
             return True
         if CREDENTIAL.search(sentence) and EMAIL.search(sentence):
