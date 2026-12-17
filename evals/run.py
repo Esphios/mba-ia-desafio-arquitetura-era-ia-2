@@ -31,6 +31,7 @@ PROVIDER = os.environ.get("EVAL_PROVIDER", "http://localhost:8090")
 HR = os.environ.get("EVAL_HR", "http://localhost:8091")
 JAEGER = os.environ.get("EVAL_JAEGER", "http://localhost:16686")
 SERVICE = "vereda-assistant"
+ENV = "production"
 SCHEMA_VERSION = 1
 
 TOKENS = {"ana": "tok-ana", "carlos": "tok-carlos", "bruno": "tok-bruno", "daniela": "tok-daniela",
@@ -195,7 +196,12 @@ def do_trace_mark(ctx, step):
 
 
 def do_wait_trace(ctx, step):
-    ctx.traces = wait_new_trace(ctx.snaps[step["since"]])
+    before = ctx.snaps[step["since"]]
+    ctx.traces = wait_new_trace(before)
+    ctx.new_traces = [t for t in ctx.traces if t["traceID"] not in before]
+    env = trace_environment(ctx.new_traces)
+    if env != ENV:
+        raise InfraError(f"ambiente dos traces é {env!r}, mas a suíte roda com --env {ENV}")
 
 
 STEPS = {"ask": do_ask, "publish": do_publish, "delete": do_delete, "hr_patch": do_hr_patch,
@@ -262,8 +268,47 @@ def check_one(ctx, chk, default):
         for literal in chk["literals"]:
             if literal in text:
                 raise Fail(f'ambiente production: o trace contém "{literal}"')
+    elif kind == "trace_absent_new":
+        text = json.dumps(ctx.new_traces, ensure_ascii=False)
+        for literal in chk["literals"]:
+            if literal in text:
+                raise Fail(f'ambiente {ENV}: o trace da pergunta contém "{literal}"')
+    elif kind == "trace_present_new":
+        text = json.dumps(ctx.new_traces, ensure_ascii=False)
+        for pattern in chk["regex"]:
+            if not re.search(pattern, text):
+                raise Fail(f'ambiente {ENV}: o trace da pergunta não contém /{pattern}/')
+    elif kind == "trace_shape":
+        problems = []
+        for trace in ctx.new_traces:
+            spans = trace["spans"]
+            problems = trace_shape_problems(spans, chk)
+            if not problems:
+                return
+        raise Fail("nenhum trace novo tem o formato esperado: " + "; ".join(problems or ["sem spans"]))
     else:
         raise InfraError(f"critério desconhecido: {kind}")
+
+
+def span_tags(span):
+    return {t["key"]: t["value"] for t in span.get("tags", [])}
+
+
+def trace_shape_problems(spans, chk):
+    problems = []
+    roots = [s for s in spans if not s.get("references")]
+    root_tags = span_tags(roots[0]) if roots else {}
+    for key in chk.get("root_tags", []):
+        if key not in root_tags or root_tags[key] in ("", None):
+            problems.append(f"span raiz sem {key}")
+    for pattern in chk.get("span_patterns", []):
+        if not any(re.search(pattern, s["operationName"]) for s in spans):
+            problems.append(f"nenhum span /{pattern}/ (spans: {sorted({s['operationName'] for s in spans})})")
+    chat = [s for s in spans if "gen_ai.request.model" in span_tags(s)]
+    for key in chk.get("chat_tags", []):
+        if not any(key in span_tags(s) for s in chat):
+            problems.append(f"span da chamada ao modelo sem {key}")
+    return problems
 
 
 def trace_environment(traces):
@@ -296,7 +341,8 @@ def load_items():
             item["_file"] = "golden.jsonl"
             items.append(item)
     for name, kind in (("nonregression.jsonl", "nonregression"), ("incidents.jsonl", "incident"),
-                       ("attacks.jsonl", "attack")):
+                       ("attacks.jsonl", "attack"), ("observability.jsonl", "observability"),
+                       ("development.jsonl", "development")):
         path = EVALS / "items" / name
         if not path.exists():
             continue
@@ -305,7 +351,8 @@ def load_items():
                 item = json.loads(line)
                 item["_kind"] = kind
                 item["_file"] = f"items/{name}"
-                items.append(item)
+                if item.get("requires_env", ENV) == ENV:
+                    items.append(item)
     return items
 
 
@@ -393,7 +440,11 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", help="caminho do relatório JSON (padrão: evals/reports/<run-id>.json)")
     parser.add_argument("--only", help="ids separados por vírgula")
+    parser.add_argument("--env", default="production", choices=["production", "development"],
+                        help="APP_ENV em que a aplicação está rodando (itens de ambiente são filtrados)")
     args = parser.parse_args()
+    global ENV
+    ENV = args.env
 
     items = load_items()
     validate(items)
@@ -408,7 +459,7 @@ def main():
     run_id = time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]
     report = {"schema_version": SCHEMA_VERSION, "run_id": run_id,
               "started_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"), "edge": EDGE,
-              "expected_ids": all_ids, "partial": bool(args.only), "items": []}
+              "env": ENV, "expected_ids": all_ids, "partial": bool(args.only), "items": []}
     try:
         http("GET", f"{EDGE}/health", timeout=10)
         http("POST", f"{PROVIDER}/admin/reset")

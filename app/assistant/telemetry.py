@@ -19,3 +19,8 @@ def setup() -> None:
 
 
 tracer = trace.get_tracer("assistant")
+
+
+def capture_content() -> bool:
+    """Conteúdo (pergunta, mensagens ao modelo, resposta) só é capturado em development."""
+    return config.APP_ENV == "development"
