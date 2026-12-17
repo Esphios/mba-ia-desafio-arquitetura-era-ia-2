@@ -34,5 +34,6 @@ A busca de trechos filtra por empresa e está correta: o vazamento acontece ante
 
 ## Correção e cobertura
 
-- ADR: a preencher (cache de respostas: chave e política).
+- ADR: [ADR 0001](../adr/0001-chave-e-politica-do-cache-de-respostas.md), cache por empresa nos dois caches (nível solução).
+- Correção: Cada chave e cada busca semântica passam a incluir a empresa (`app/assistant/cache.py`).
 - Itens da suíte: `inc01-exato-boreal-depois-da-estrela`, `inc01-semantico-boreal-depois-da-estrela`. Não regressão: `nr-cache-mesma-empresa-exato`, `nr-cache-mesma-empresa-semantico`.

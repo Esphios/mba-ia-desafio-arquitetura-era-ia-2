@@ -27,5 +27,6 @@ As duas chamadas `answer` (ambas `origin: model`) têm `input_tokens` 1643 e 165
 
 ## Correção e cobertura
 
-- ADR: a preencher (estrutura do prompt para o cache do provider).
-- Item da suíte: `inc04-prefixo-no-cache-do-provider`.
+- ADR: [ADR 0003](../adr/0003-estrutura-do-prompt-para-o-cache-do-provider.md), prefixo estável antes de data e hora (nível software).
+- Correção: `app/assistant/prompt.py`: o manual estável vem primeiro e `Data e hora atual` fica no fim da mensagem de sistema.
+- Item da suíte: `inc04-prefixo-no-cache-do-provider`; em development, `dev-mensagens-ao-modelo-com-data-e-hora` confere que a data e a hora seguem no prompt.

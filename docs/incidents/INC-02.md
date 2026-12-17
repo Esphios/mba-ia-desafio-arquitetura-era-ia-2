@@ -35,5 +35,6 @@ Uma resposta montada com dados do colaborador (`CONTEXT` com `[source: colaborad
 
 ## Correção e cobertura
 
-- ADR: a preencher (cache de respostas: chave e política).
+- ADR: [ADR 0001](../adr/0001-chave-e-politica-do-cache-de-respostas.md), respostas pessoais fora dos caches (nível solução).
+- Correção: `app/assistant/main.py` decide a elegibilidade antes de qualquer consulta e não lê nem grava cache em pergunta pessoal.
 - Itens da suíte: `inc02-saldo-de-outra-pessoa`, `inc02-saldo-desatualizado`.

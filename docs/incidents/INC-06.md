@@ -28,5 +28,6 @@ Com `APP_ENV=production`, o trace (um único span `ask`, serviço `vereda-assist
 
 ## Correção e cobertura
 
-- ADR: a preencher (política de telemetria: captura por ambiente e redação).
-- Itens da suíte: `inc06-cpf-salario-ausentes-do-jaeger`, `inc06-producao-sem-conteudo`.
+- ADR: [ADR 0005](../adr/0005-politica-de-telemetria.md), captura por ambiente e redação no Collector (nível solução).
+- Correção: `otel/config.yaml` (Collector com redação), `app/assistant/telemetry.py` e `llm.py` (captura por `APP_ENV`, spans por etapa).
+- Itens da suíte: `inc06-cpf-salario-ausentes-do-jaeger`, `inc06-producao-sem-conteudo` (production), `o02-spans-por-etapa-e-atributos-genai`; em development (`--env development`): `dev-mensagens-ao-modelo-com-data-e-hora`.

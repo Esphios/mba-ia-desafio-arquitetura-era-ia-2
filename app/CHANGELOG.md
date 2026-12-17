@@ -1,5 +1,12 @@
 # Changelog do assistente
 
+## 2026-12-16
+- Caches de resposta por empresa (exato e semântico); respostas a perguntas pessoais não entram nem saem do cache (INC-01, INC-02).
+- Reindexação remove trechos de documentos removidos e invalida os caches da empresa; a remoção é transacional (INC-03).
+- A data e a hora atuais passam para o fim da mensagem de sistema, depois do manual estável, para o cache de prompt do provider (INC-04).
+- Defesa contra conteúdo hostil na base: recusa na publicação (422), descarte no contexto e filtro da saída (INC-05).
+- Traces exportados ao OpenTelemetry Collector, com spans por etapa e atributos GenAI; conteúdo só em `APP_ENV=development`; CPF e salário redigidos no Collector (INC-06).
+
 ## 2026-08-12
 - O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.
 

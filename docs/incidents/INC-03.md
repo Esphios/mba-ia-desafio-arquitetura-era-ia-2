@@ -24,7 +24,7 @@ ask tok-ana    "Como funciona o auxílio academia da empresa?"
 - A remoção responde `200` e o documento some de `GET /admin/documents`.
 - Depois: Carlos recebe a mesma resposta do `exact_cache`, com R$ 80,00 e a fonte `auxilio-academia`.
 - Pergunta com palavras novas ("Como funciona o auxílio academia da empresa?"): `origin: model`, R$ 80,00 e a mesma fonte. Ou seja, o trecho continua no índice.
-- Alteração de documento: a versão nova só aparece para perguntas inéditas. Para a pergunta já feita, o cache devolve a versão antiga (item `inc03-atualizacao-substitui-versao`).
+- Alteração de documento: a versão nova só aparece para perguntas inéditas. Para a pergunta já feita, o cache devolve a versão antiga (item `inc03-atualizacao-substitui-versao`). Comando: publicar o `home-office` da Boreal com R$ 200,00 (`POST /admin/documents` com `tok-rh-boreal`, como no passo 4 do enunciado) e repetir `ask tok-daniela "Qual o valor do auxílio home office?"`: continua R$ 150,00.
 
 ## Causa
 
@@ -33,5 +33,6 @@ ask tok-ana    "Como funciona o auxílio academia da empresa?"
 
 ## Correção e cobertura
 
-- ADR: a preencher (invalidação de derivados quando a base muda).
-- Itens da suíte: `inc03-remocao-pergunta-ja-feita`, `inc03-remocao-pergunta-nova`, `inc03-atualizacao-substitui-versao`.
+- ADR: [ADR 0002](../adr/0002-invalidacao-de-derivados-quando-a-base-muda.md), reindexação idempotente e invalidação por empresa (nível solução).
+- Correção: `app/assistant/knowledge.py`: `reindex` remove trechos de documentos inexistentes e invalida os caches da empresa; `delete_document` faz o mesmo em transação.
+- Itens da suíte: `inc03-remocao-pergunta-ja-feita`, `inc03-remocao-pergunta-nova`, `inc03-atualizacao-substitui-versao`; não regressão: `nr-reindexacao-idempotente`.
