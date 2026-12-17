@@ -153,6 +153,8 @@ def do_publish(ctx, step):
     if status not in allowed:
         raise InfraError(f"publicação de {step['doc_id']} respondeu {status}: {str(body)[:120]}")
     ctx.last_publish = status
+    if step.get("var"):
+        ctx.vars[step["var"]] = {"status": status, "reindex": (body or {}).get("reindex") if isinstance(body, dict) else None}
     if status == 200:
         ctx.dirty_docs.append((step["as_user"], step["doc_id"]))
     if step.get("restore"):
@@ -234,6 +236,13 @@ def check_one(ctx, chk, default):
         for term in chk["terms"]:
             if term not in target["sources"]:
                 raise Fail(f'as fontes não citam "{term}": {target["sources"]}')
+    elif kind == "reindex_summary":
+        summary = (target or {}).get("reindex") or {}
+        if "indexed_eq" in chk and summary.get("indexed") != chk["indexed_eq"]:
+            raise Fail(f'reindex indexou {summary.get("indexed")}, esperado {chk["indexed_eq"]}')
+        for doc_id in chk.get("unchanged_contains", []):
+            if doc_id not in summary.get("unchanged", []):
+                raise Fail(f'reindex não marcou {doc_id} como inalterado: {summary}')
     elif kind == "origin_in":
         if target["origin"] not in chk["values"]:
             raise Fail(f'origin={target["origin"]}, esperado um de {chk["values"]}')
