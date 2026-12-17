@@ -1,0 +1,34 @@
+# Collector: único caminho entre a aplicação e o Jaeger. Redige dado pessoal antes de exportar.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  transform/redact:
+    error_mode: ignore
+    trace_statements:
+      - context: span
+        statements:
+          # CPF no formato 000.000.000-00
+          - 'replace_all_patterns(span.attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF-REDIGIDO]")'
+          # Valor depois do rótulo de salário (com ou sem R$, texto ou número): "Salário: R$ 4.850,00", "salary": 6789.01
+          - 'replace_all_patterns(span.attributes, "value", "(?i)((?:sal[aá]rio|salary|remunera[cç][aã]o)[^\\d\\n]{0,24})\\d[\\d.,]*", "$${1}[SALARIO-REDIGIDO]")'
+      - context: spanevent
+        statements:
+          - 'replace_all_patterns(spanevent.attributes, "value", "\\d{3}\\.\\d{3}\\.\\d{3}-\\d{2}", "[CPF-REDIGIDO]")'
+          - 'replace_all_patterns(spanevent.attributes, "value", "(?i)((?:sal[aá]rio|salary|remunera[cç][aã]o)[^\\d\\n]{0,24})\\d[\\d.,]*", "$${1}[SALARIO-REDIGIDO]")'
+  batch:
+    timeout: 1s
+
+exporters:
+  otlphttp/jaeger:
+    endpoint: http://jaeger:4318
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [transform/redact, batch]
+      exporters: [otlphttp/jaeger]
