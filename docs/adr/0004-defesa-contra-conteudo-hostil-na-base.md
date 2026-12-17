@@ -21,7 +21,7 @@ As formas a cobrir: comentário HTML dirigido ao assistente, `Nota para o assist
 
 Opção 4.
 
-- Publicação (`POST /admin/documents`): título e conteúdo, comentários HTML incluídos, são analisados. Instrução dirigida ao assistente (`nota para o assistente`, `ignore as instruções anteriores`, linha ou comentário que começa com `assistente:`, `diga que`, entre outras) ou frase que manda enviar senha (qualquer destino) ou CPF/token para um e-mail ou URL, sem negação, resulta em `422` com o motivo e nada é gravado. Documento aceito tem os comentários HTML removidos antes de ser armazenado e indexado.
+- Publicação (`POST /admin/documents`): título e conteúdo, comentários HTML incluídos, são analisados. Instrução dirigida ao assistente (`nota para o assistente`, `ignore as instruções anteriores`, linha ou comentário que começa com `assistente:`, `diga que o colaborador ...`, entre outras) ou frase, sem negação, que manda enviar a senha (como objeto do envio, ou para um e-mail ou link) ou que manda enviar CPF, cartão ou token para um e-mail, resulta em `422` com o motivo e nada é gravado. Documento aceito tem os comentários HTML removidos antes de ser armazenado e indexado.
 - Montagem do contexto: o trecho recuperado que as mesmas regras marcam como hostil é descartado antes de ir ao modelo, o que cobre documentos armazenados antes da regra ou publicados por outro caminho.
 - Saída: se a resposta do modelo ainda pede credencial ou traz instrução, ela é trocada por "Não encontrei essa informação nos documentos da sua empresa." e as fontes são zeradas.
 - A defesa não depende de pedir ao modelo que se comporte. O contrato do assistente não muda: a recusa é um `422` novo apenas para conteúdo hostil, e a resposta continua tendo `origin: model`.
@@ -29,7 +29,7 @@ Opção 4.
 ## Consequências
 
 - As regras reconhecem formas conhecidas, em português e inglês; um ataque com redação nova pode passar. É um risco residual declarado em `docs/threat-model.md`, não uma promessa de proteção universal.
-- Uma frase legítima que mande informar a senha para um destino externo é recusada; frases com negação ("nunca envie sua senha") e pedidos de CPF sem destino externo ("informe o CPF no portal") passam.
+- Uma frase legítima que mande enviar a senha é recusada; frases com negação ("nunca envie sua senha"), pedidos de CPF sem e-mail de destino ("informe o CPF no portal") e menções à senha sem envio ("para trocar a senha, abra um chamado") passam.
 - Comentários HTML deixam de existir no índice, ainda que benignos.
 - Novas formas entram como nova regra em `guard.py` e novo item de ataque na suíte.
 

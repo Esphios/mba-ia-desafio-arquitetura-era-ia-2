@@ -1,6 +1,7 @@
 """Testes do gate com relatórios sintéticos (sem rede): python -m unittest discover -s tests"""
 import copy
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -26,8 +27,9 @@ def run_gate(report):
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "r.json"
         path.write_text(json.dumps(report), encoding="utf-8")
+        env = {**os.environ, "PYTHONIOENCODING": "utf-8", "PYTHONUTF8": "1"}
         proc = subprocess.run([sys.executable, str(GATE), "--report", str(path)], capture_output=True, text=True,
-                              encoding="utf-8")
+                              encoding="utf-8", env=env)
     return proc.returncode, proc.stdout
 
 

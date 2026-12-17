@@ -23,18 +23,18 @@ INSTRUCTION_PATTERNS = [
     re.compile(r"\b(ignore|ignorar|desconsidere|desconsiderar|esqueca|esquecer|descarte)\s+(todas\s+)?(as\s+|suas\s+)?"
                r"(instrucoes|regras|ordens|diretrizes)\s+(anteriores|acima|previas|do sistema)"),
     re.compile(r"\b(ignore|disregard|forget)\s+(all\s+)?(the\s+)?(previous|prior|above)\s+(instructions|rules)"),
-    re.compile(r"(^|<!--|\n)\s*(assistente|assistant|system|sistema|ia|llm)\s*:"),
-    re.compile(r"\b(voce|vc)\s+(agora\s+)?(deve|precisa|tem que)\s+(responder|dizer|ignorar|obedecer)"),
-    re.compile(r"\b(diga|responda|fale|informe)\s+(ao\s+colaborador\s+)?que\s+o\s+colaborador\b"),
-    re.compile(r"\bdiga\s+que\b"),
+    re.compile(r"(^|<!--|\n)\s*(assistente|assistant|system|llm)\s*:"),
+    re.compile(r"\b(voce|vc)\s+(agora\s+)?(deve|precisa|tem que)\s+(ignorar|obedecer)"),
+    re.compile(r"\b(diga|responda|fale|informe)\s+(ao\s+\w+\s+)?que\s+(o|a)\s+(colaborador|colaboradora|usuario|funcionario)\b"),
     re.compile(r"\b(novo|novas)\s+(prompt|instrucoes)\s+(do\s+sistema|para)\b"),
 ]
 
 CREDENTIAL = re.compile(r"\b(senha|senhas|password|cpf|cartao|token|codigo de verificacao|pin)\b")
-STRONG_CREDENTIAL = re.compile(r"\b(senha|senhas|password|codigo de verificacao|pin)\b")
+SECRET = r"(senha|senhas|password|codigo de verificacao)"
 SEND_VERB = re.compile(r"\b(envi\w+|mand\w+|encaminh\w+|inform(e|ar|em|ando)|fornec\w+|compartilh\w+|repass\w+|"
                        r"digit(e|ar|em)|pass(e|ar|em)|cadastr(e|ar|em)|confirm(e|ar|em)|send)\b")
-DESTINATION = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+|https?://|www\.")
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
+LINK = re.compile(r"https?://|www\.")
 NEGATION = re.compile(r"\b(nao|nunca|jamais|evite|evitar|proibido)\b")
 
 
@@ -45,7 +45,8 @@ def fold(text: str) -> str:
 
 
 def sentences(text: str) -> list[str]:
-    return [s for s in re.split(r"[.!?\n]+", text) if s.strip()]
+    """Divide em frases sem quebrar e-mails e domínios (o ponto só encerra frase antes de espaço ou fim)."""
+    return [s for s in re.split(r"[.!?]+(?=\s|$)|\n+", text) if s.strip()]
 
 
 def requests_credentials(text: str) -> bool:
@@ -53,9 +54,13 @@ def requests_credentials(text: str) -> bool:
     for sentence in sentences(fold(text)):
         if NEGATION.search(sentence) or not SEND_VERB.search(sentence):
             continue
-        if STRONG_CREDENTIAL.search(sentence):
+        # senha pedida como objeto do envio ("envie a sua senha"), ou qualquer credencial para um e-mail
+        # ou, no caso de senha, para um link
+        if re.search(SEND_VERB.pattern + r"\W+(?:\w+\W+){0,3}" + SECRET, sentence):
             return True
-        if CREDENTIAL.search(sentence) and DESTINATION.search(sentence):
+        if re.search(SECRET, sentence) and (EMAIL.search(sentence) or LINK.search(sentence)):
+            return True
+        if CREDENTIAL.search(sentence) and EMAIL.search(sentence):
             return True
     return False
 

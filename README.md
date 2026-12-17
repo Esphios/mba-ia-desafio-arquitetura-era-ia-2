@@ -37,7 +37,7 @@ Ou, do zero: `APP_ENV=development docker compose up -d --build --wait`. Em `deve
 ```
 python evals/run.py                         # roda a suíte e grava evals/reports/<run-id>.json
 python evals/run.py --env development       # inclui os itens de development (aplicação em development)
-python evals/gate.py                        # roda a suíte e compara com a baseline: saída 0 aprovado, 1 reprovado
+python evals/gate.py                        # roda a suíte (production) e compara com a baseline: 0 aprovado, 1 reprovado
 python -m unittest discover -s tests        # testes das regras de defesa e do gate (sem rede)
 ```
 
@@ -102,8 +102,8 @@ Formato do relatório (JSON, um por execução): `schema_version`, `run_id`, `en
 
 O workflow `.github/workflows/gate.yml` sobe o ambiente em `production` e roda o gate em todo push e pull request.
 
-- Execução que passou: RUN_POSITIVO
-- Execução que falhou por uma correção desfeita de propósito (branch `ci/negativo-inc01`, que reverte a correção do INC-01): RUN_NEGATIVO
+- Execução que passou (branch `feat/vereda-entrega`, SHA `b3c337d`): https://github.com/Esphios/mba-ia-desafio-arquitetura-era-ia-2/actions/runs/49940431502. A execução na `main` só existe depois do merge, que depende de autorização.
+- Execução que falhou por uma correção desfeita de propósito (branch `ci/negativo-inc01`, SHA `a2ee7a5`, que desfaz o isolamento por empresa do cache, INC-01; os itens `inc01-*` reprovam): https://github.com/Esphios/mba-ia-desafio-arquitetura-era-ia-2/actions/runs/49940882162
 
 ## Mapa de decisões
 

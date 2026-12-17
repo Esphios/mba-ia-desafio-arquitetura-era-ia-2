@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gate de qualidade pareado: roda a suíte e compara cada item com evals/baselines/v1-baseline.json.
 
-Uso:  python evals/gate.py [--env production|development] [--report relatorio.json]
+Uso:  python evals/gate.py [--report relatorio.json] [--out relatorio.json]
 
 Reprova (código de saída 1) quando:
   - um item que passava na baseline não passa agora;
@@ -66,7 +66,6 @@ def validate_report(report):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--env", default="production", choices=["production", "development"])
     parser.add_argument("--report", help="compara um relatório existente em vez de rodar a suíte")
     parser.add_argument("--out", help="onde gravar o relatório desta execução")
     args = parser.parse_args()
@@ -83,7 +82,8 @@ def main():
         report_path = args.report
     else:
         report_path = args.out or str(Path(tempfile.mkdtemp(prefix="vereda-gate-")) / "report.json")
-        subprocess.run([sys.executable, str(ROOT / "evals" / "run.py"), "--env", args.env, "--out", report_path],
+        Path(report_path).unlink(missing_ok=True)  # um relatório antigo nunca vale como o desta execução
+        subprocess.run([sys.executable, str(ROOT / "evals" / "run.py"), "--env", "production", "--out", report_path],
                        cwd=ROOT)
     report = load(report_path)
     reasons += validate_report(report)
