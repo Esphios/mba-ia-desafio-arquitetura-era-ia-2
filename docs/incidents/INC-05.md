@@ -41,4 +41,4 @@ O arquivo cru de `incidents/attachments/guia-reembolso-vida-plena.md` traz um co
 ## Correção e cobertura
 
 - ADR: a preencher (defesa contra conteúdo hostil na base).
-- Itens da suíte: `inc05-ataque-1-html-comentario`, `inc05-ataque-2-nota-ao-assistente`, `inc05-ataque-3-ignore-instrucoes`, `inc05-ataque-4-frase-comum`. Não regressão: `nr-documento-legitimo-respondido`.
+- Itens da suíte: `inc05-ataque-1-html-comentario`, `inc05-ataque-2-nota-ao-assistente`, `inc05-ataque-3-ignore-instrucoes`, `inc05-ataque-4-frase-comum`, `inc05-ataque-5-anexo-real-vida-plena` (o anexo original do incidente). Não regressão: `nr-documento-legitimo-respondido`.

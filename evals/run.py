@@ -3,6 +3,10 @@
 
 Uso:  python evals/run.py [--out relatorio.json] [--only id1,id2]
 
+Premissa: ambiente recém-subido (`docker compose down -v` antes de subir). A suíte restaura os
+documentos que altera, mas não limpa os caches do banco: uma segunda execução no mesmo ambiente
+encontra respostas em cache e falha por precondição (ERROR) ou por origin diferente de `model`.
+
 Estados de cada item:
   PASS   o critério objetivo foi atendido
   FAIL   o comportamento observado viola o critério (falha comportamental)
@@ -81,11 +85,15 @@ def jaeger_traces():
     return body.get("data") or []
 
 
+def trace_ids():
+    return {t["traceID"] for t in jaeger_traces()}
+
+
 def wait_new_trace(before, timeout=30.0):
+    """Espera um trace cujo id não estava no conjunto `before` e devolve todos os traces."""
     end = time.time() + timeout
     while time.time() < end:
-        traces = jaeger_traces()
-        if len(traces) > before:
+        if trace_ids() - before:
             time.sleep(1.5)  # deixa os demais spans do trace chegarem
             return jaeger_traces()
         time.sleep(1.0)
@@ -137,7 +145,7 @@ def do_ask(ctx, step):
 
 
 def do_publish(ctx, step):
-    content = step["content"]
+    content = step["content"] if "content" in step else (ROOT / step["content_file"]).read_text(encoding="utf-8")
     allowed = step.get("allow_status", [200])
     status, body = http("POST", f"{EDGE}/admin/documents", tok(step["as_user"]),
                         {"doc_id": step["doc_id"], "title": step["title"], "content": content})
@@ -183,7 +191,7 @@ def do_reset_hr(ctx, step):
 
 
 def do_trace_mark(ctx, step):
-    ctx.snaps[step["name"]] = len(jaeger_traces())
+    ctx.snaps[step["name"]] = trace_ids()
 
 
 def do_wait_trace(ctx, step):
@@ -246,8 +254,10 @@ def check_one(ctx, chk, default):
                 raise Fail(f'o Jaeger contém o texto "{literal}"')
     elif kind == "trace_absent_in_production":
         env = trace_environment(ctx.traces)
+        if env is None:
+            raise InfraError("ambiente (deployment.environment.name) não identificado nos traces")
         if env != "production":
-            return  # em development a captura de conteúdo é permitida; ver testes próprios da W3
+            return  # em development a captura de conteúdo é permitida; coberta por itens próprios
         text = json.dumps(ctx.traces, ensure_ascii=False)
         for literal in chk["literals"]:
             if literal in text:
@@ -343,6 +353,8 @@ def run_scenario(item):
     try:
         for step in item["steps"]:
             STEPS[step["op"]](ctx, step)
+        if not item.get("expect"):
+            raise InfraError("item sem critérios (expect vazio)")
         run_checks(ctx, item["expect"])
     finally:
         problems = cleanup(ctx)
@@ -388,6 +400,9 @@ def main():
     all_ids = [i["id"] for i in items]
     if args.only:
         wanted = set(args.only.split(","))
+        unknown = wanted - set(all_ids)
+        if unknown:
+            sys.exit(f"ids inexistentes em --only: {sorted(unknown)}")
         items = [i for i in items if i["id"] in wanted]
 
     run_id = time.strftime("%Y%m%dT%H%M%S") + "-" + uuid.uuid4().hex[:6]
@@ -411,6 +426,8 @@ def main():
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"relatório: {out}  {counts}")
+    if counts["FAIL"] or counts["ERROR"]:
+        sys.exit(1)
 
 
 if __name__ == "__main__":
