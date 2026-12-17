@@ -22,6 +22,7 @@ Opção 2.
 - `DELETE /admin/documents/{doc_id}` remove o documento, seus trechos e os caches da empresa numa única transação.
 - Atomicidade: os embeddings são calculados antes de abrir a transação; a troca dos trechos e a invalidação acontecem juntas. Se o provider falhar, o índice e os caches ficam no estado anterior, consistentes entre si, e o hash do documento diferente do hash indexado faz uma nova publicação ou um novo `reindex` concluir o trabalho. A janela entre gravar o documento e concluir o reindex serve a versão anterior, nunca uma mistura.
 - A invalidação é por empresa: o cache de outra empresa não é afetado.
+- Só invalida quando o derivado muda: cada documento registra `indexed_hash`, o hash do conteúdo já indexado, mesmo quando não gera trechos (por exemplo, só comentário HTML). Documento sem trechos antes e depois, ou republicado sem mudança, não apaga cache; remover um documento sem trechos também não.
 
 ## Consequências
 
@@ -33,4 +34,5 @@ Opção 2.
 
 - Suíte: `inc03-remocao-pergunta-ja-feita`, `inc03-remocao-pergunta-nova`, `inc03-atualizacao-substitui-versao`.
 - Roteiro, passo 4: depois do `DELETE` do `auxilio-academia`, nem a pergunta já feita nem uma nova trazem R$ 80,00 ou a fonte; depois de publicar a nova versão do `home-office`, a resposta traz R$ 200,00.
+- Sem invalidação indevida: `nr-reindex-sem-trechos-nao-invalida-cache` e `nr-invalidacao-isolada-por-tenant`.
 - Reindexação idempotente: a resposta de `POST /admin/documents` lista o documento em `unchanged` na segunda publicação com o mesmo conteúdo.

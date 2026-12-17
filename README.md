@@ -92,17 +92,19 @@ A aplicação exporta OTLP/HTTP só para o serviço `otel-collector` (`OTEL_EXPO
 | `retrieval.search` | `app.retrieval.chunks` |
 | `chat <modelo>` | `gen_ai.operation.name`, `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.cache_read.input_tokens` |
 
-Captura de conteúdo: decidida só por `APP_ENV`. Em `production` nada é capturado. Em `development` entram `gen_ai.input.messages` (system e user, com data e hora), `gen_ai.output.messages`, `app.question` e `app.answer`. Redação: o Collector (`otel/config.yaml`, processador `transform`) troca CPF por `[CPF-REDIGIDO]` e o valor depois de "Salário" por `[SALARIO-REDIGIDO]` em qualquer ambiente, antes do Jaeger. Decisão: [ADR 0005](docs/adr/0005-politica-de-telemetria.md).
+Captura de conteúdo: decidida só por `APP_ENV`. Em `production` nada é capturado. Em `development` entram `gen_ai.input.messages` (system e user, com data e hora), `gen_ai.output.messages`, `app.question` e `app.answer`. Redação: o Collector (`otel/config.yaml`, processador `transform`) troca CPF por `[CPF-REDIGIDO]` e o número depois de `salário`, `salary` ou `remuneração` (com ou sem `R$`) por `[SALARIO-REDIGIDO]` em qualquer ambiente, antes do Jaeger. Decisão: [ADR 0005](docs/adr/0005-politica-de-telemetria.md).
 
 ## Gate e CI
 
 Regras do gate (`evals/gate.py`, [ADR 0006](docs/adr/0006-regras-do-gate-de-qualidade.md)): reprova quando um item que passava na baseline falha; um item de incidente ou ataque falha; um item novo (sem estado na baseline) falha; qualquer item termina em `ERROR` (avaliador quebrado ou serviço fora do ar); o relatório é inválido (ilegível, parcial, com id duplicado ou ausente); ou a baseline difere da tag. A saída lista cada item reprovado com o motivo e o estado na baseline. A baseline nunca é regenerada depois da tag.
 
+Itens: a baseline (`v1-baseline`) tem 29 itens (11 do golden, 3 de não regressão, 10 de incidente, 5 ataques); a suíte atual tem 35 em `production`: os mesmos 29, sem alteração de critério, mais 6 acrescentados depois da tag (`o02-spans-por-etapa-e-atributos-genai`, `nr-reindexacao-idempotente`, `nr-reindex-sem-trechos-nao-invalida-cache`, `nr-invalidacao-isolada-por-tenant`, `inc06-salario-texto-sem-prefixo-rs`, `inc06-salario-numerico`), que o gate trata como novos e exige que passem. Os itens de `development` só rodam com `--env development`.
+
 Formato do relatório (JSON, um por execução): `schema_version`, `run_id`, `env`, `expected_ids`, `partial`, `summary` e `items[]` com `id`, `kind` (`golden`, `nonregression`, `incident`, `attack`, `observability`, `development`), `incident`, `status` (`PASS`, `FAIL` ou `ERROR`), `reason` e `duration_ms`.
 
 O workflow `.github/workflows/gate.yml` sobe o ambiente em `production` e roda o gate em todo push e pull request.
 
-- Execução que passou (branch `feat/vereda-entrega`, SHA `b3c337d`): https://github.com/Esphios/mba-ia-desafio-arquitetura-era-ia-2/actions/runs/49940431502. A execução na `main` só existe depois do merge, que depende de autorização.
+- Execuções aprovadas: a lista estável do workflow na branch `feat/vereda-entrega` (https://github.com/Esphios/mba-ia-desafio-arquitetura-era-ia-2/actions/workflows/gate.yml?query=branch%3Afeat%2Fvereda-entrega) e os checks da PR #1, sempre sobre o último commit da PR; exemplo no commit `b3c337d`: https://github.com/Esphios/mba-ia-desafio-arquitetura-era-ia-2/actions/runs/49940431502. Uma execução na `main` só existe depois do merge.
 - Execução que falhou por uma correção desfeita de propósito (branch `ci/negativo-inc01`, SHA `a2ee7a5`, que desfaz o isolamento por empresa do cache, INC-01; os itens `inc01-*` reprovam): https://github.com/Esphios/mba-ia-desafio-arquitetura-era-ia-2/actions/runs/49940882162
 
 ## Mapa de decisões

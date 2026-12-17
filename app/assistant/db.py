@@ -13,6 +13,7 @@ CREATE TABLE IF NOT EXISTS documents (
     title        TEXT NOT NULL,
     content      TEXT NOT NULL,
     content_hash TEXT NOT NULL,
+    indexed_hash TEXT,
     updated_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
     PRIMARY KEY (tenant_id, doc_id)
 );

@@ -1,6 +1,7 @@
 # Changelog do assistente
 
 ## 2026-12-16
+- Redação de salário no Collector por rótulo (com ou sem `R$`, texto ou número); reindexação não invalida caches quando o documento não gera trechos (`documents.indexed_hash`).
 - Caches de resposta por empresa (exato e semântico); respostas a perguntas pessoais não entram nem saem do cache (INC-01, INC-02).
 - Reindexação remove trechos de documentos removidos e invalida os caches da empresa; a remoção é transacional (INC-03).
 - A data e a hora atuais passam para o fim da mensagem de sistema, depois do manual estável, para o cache de prompt do provider (INC-04).

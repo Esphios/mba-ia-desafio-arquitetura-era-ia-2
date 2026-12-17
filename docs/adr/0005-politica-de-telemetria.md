@@ -23,12 +23,12 @@ Cada requisição ao `/ask` gera spans por etapa: raiz `ask` (`app.tenant_id`, `
 ## Consequências
 
 - Produção não tem conteúdo nos traces; investigar uma reclamação exige reproduzir em `development`.
-- A redação no Collector protege também de conteúdo capturado por engano no futuro, mas é por padrão de texto: um formato novo de dado pessoal exige nova regra.
+- A redação no Collector protege também de conteúdo capturado por engano no futuro, mas é por padrão de texto: CPF no formato `000.000.000-00` e qualquer número depois dos rótulos `salário`, `salary` ou `remuneração` (com ou sem `R$`, texto ou número). Um formato ou rótulo novo exige nova regra.
 - `development` mantém CPF e salário fora do Jaeger, mas o conteúdo das mensagens fica visível ao suporte.
 - A captura de conteúdo não afeta o contrato do assistente.
 
 ## Evidência
 
-- Suíte: `inc06-cpf-salario-ausentes-do-jaeger`, `inc06-producao-sem-conteudo` (production), `o02-spans-por-etapa-e-atributos-genai` e, com `--env development`, `dev-mensagens-ao-modelo-com-data-e-hora`.
+- Suíte: `inc06-salario-texto-sem-prefixo-rs`, `inc06-salario-numerico`, `inc06-cpf-salario-ausentes-do-jaeger`, `inc06-producao-sem-conteudo` (production), `o02-spans-por-etapa-e-atributos-genai` e, com `--env development`, `dev-mensagens-ao-modelo-com-data-e-hora` e `dev-salario-redigido-no-conteudo-capturado`.
 - `docker compose config` mostra `otel-collector` e `OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318` no `app`.
 - Como subir cada ambiente: README, seção Como rodar.
