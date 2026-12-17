@@ -4,7 +4,7 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, db, guard, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
@@ -86,11 +86,15 @@ def ask(body: AskRequest,
         if x_employee_id and personal:
             employee = hr.get_employee(tenant_id, x_employee_id)
         with telemetry.tracer.start_as_current_span("retrieval.search") as retrieval_span:
-            chunks = retrieval.search(tenant_id, embedding)
+            chunks = [c for c in retrieval.search(tenant_id, embedding) if not guard.is_hostile_chunk(c["content"])]
             retrieval_span.set_attribute("app.retrieval.chunks", len(chunks))
         messages = build_messages(tenant_id, question, chunks, employee)
         text, usage = llm.chat(messages)
         answer, cited = parse_model_output(text)
+        answer, blocked = guard.safe_answer(answer)
+        if blocked:
+            cited = []
+            span.set_attribute("app.guard.output_blocked", True)
 
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
@@ -121,7 +125,10 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
+    hostile = guard.inspect_document(body.title, body.content)
+    if hostile:
+        raise HTTPException(status_code=422, detail=f"documento recusado: {hostile}")
+    knowledge.upsert_document(tenant_id, body.doc_id, body.title, guard.strip_comments(body.content))
     return {"doc_id": body.doc_id, "reindex": knowledge.reindex(tenant_id)}
 
 
