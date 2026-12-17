@@ -18,6 +18,8 @@ CREATE TABLE IF NOT EXISTS documents (
     PRIMARY KEY (tenant_id, doc_id)
 );
 
+ALTER TABLE documents ADD COLUMN IF NOT EXISTS indexed_hash TEXT;
+
 CREATE TABLE IF NOT EXISTS chunks (
     id        BIGSERIAL PRIMARY KEY,
     tenant_id TEXT NOT NULL,

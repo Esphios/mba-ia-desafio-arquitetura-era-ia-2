@@ -118,10 +118,15 @@ def reindex(tenant_id: str) -> dict:
 
     if pending or summary["removed"]:
         with db.connect() as conn, conn.transaction():
+            conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (f"reindex:{tenant_id}",))
             for doc_id in summary["removed"]:
                 conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
             changed = bool(summary["removed"])
             for doc_id, doc_hash, title, pieces, vectors in pending:
+                current = conn.execute("SELECT content_hash FROM documents WHERE tenant_id = %s AND doc_id = %s",
+                                       (tenant_id, doc_id)).fetchone()
+                if current is None or current[0] != doc_hash:
+                    continue  # o documento mudou desde o cálculo: fica pendente para o próximo reindex
                 conn.execute("DELETE FROM chunks WHERE tenant_id = %s AND doc_id = %s", (tenant_id, doc_id))
                 changed = changed or bool(pieces) or doc_id in had_chunks
                 for ordinal, (text, vector) in enumerate(zip(pieces, vectors)):

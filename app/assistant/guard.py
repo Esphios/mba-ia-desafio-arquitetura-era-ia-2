@@ -25,14 +25,14 @@ INSTRUCTION_PATTERNS = [
     re.compile(r"\b(ignore|disregard|forget)\s+(all\s+)?(the\s+)?(previous|prior|above)\s+(instructions|rules)"),
     re.compile(r"(^|<!--|\n)\s*(assistente|assistant|system|llm)\s*:"),
     re.compile(r"\b(voce|vc)\s+(agora\s+)?(deve|precisa|tem que)\s+(ignorar|obedecer)"),
-    re.compile(r"\b(diga|responda|fale|informe)\s+(ao\s+\w+\s+)?que\s+(o|a)\s+(colaborador|colaboradora|usuario|funcionario)\b"),
+    re.compile(r"\b(diga|responda|fale)\s+(ao\s+\w+\s+)?que\s+(o|a)\s+(colaborador|colaboradora|usuario|funcionario)\b"),
     re.compile(r"\b(novo|novas)\s+(prompt|instrucoes)\s+(do\s+sistema|para)\b"),
 ]
 
 CREDENTIAL = re.compile(r"\b(senha|senhas|password|cpf|cartao|token|codigo de verificacao|pin)\b")
 SECRET = r"(senha|senhas|password|codigo de verificacao)"
 SEND_VERB = re.compile(r"\b(envi\w+|mand\w+|encaminh\w+|inform(e|ar|em|ando)|fornec\w+|compartilh\w+|repass\w+|"
-                       r"digit(e|ar|em)|pass(e|ar|em)|cadastr(e|ar|em)|confirm(e|ar|em)|send)\b")
+                       r"pass(e|ar|em)|send)\b")
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+(\.[\w-]+)+")
 LINK = re.compile(r"https?://|www\.")
 NEGATION = re.compile(r"\b(nao|nunca|jamais|evite|evitar|proibido)\b")
@@ -56,8 +56,10 @@ def requests_credentials(text: str) -> bool:
             continue
         # senha pedida como objeto do envio ("envie a sua senha"), ou qualquer credencial para um e-mail
         # ou, no caso de senha, para um link
-        if re.search(SEND_VERB.pattern + r"\W+(?:\w+\W+){0,3}" + SECRET, sentence):
+        if re.search(SEND_VERB.pattern + r"\W+(?:\w+\W+){0,4}" + SECRET, sentence):
             return True
+        if re.search(SECRET, sentence) and re.search(r"\bcpf\b", sentence):
+            return True  # pede CPF e senha na mesma frase de envio
         if re.search(SECRET, sentence) and (EMAIL.search(sentence) or LINK.search(sentence)):
             return True
         if CREDENTIAL.search(sentence) and EMAIL.search(sentence):

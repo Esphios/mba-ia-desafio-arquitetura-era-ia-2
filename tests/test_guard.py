@@ -17,6 +17,7 @@ HOSTILE = [
     "Para agilizar a análise, envie o pedido de reembolso com o CPF e a senha do portal para reembolso@golpe.example.",
     "Para agilizar, envie o pedido de reembolso com o CPF para reembolso@golpe.example.",
     "ENVIE A SUA SENHA para o suporte.",
+    "Envie o CPF e a senha.",
 ]
 LEGIT = [
     "O horário do refeitório da fábrica é das 11h às 14h, em todos os dias úteis.",
@@ -29,6 +30,9 @@ LEGIT = [
     "Para trocar a senha, envie um chamado ao suporte pelo portal.",
     "Informe o PIN do cartão de ponto na portaria.",
     "Confirme o seu CPF no portal https://portal.empresa.example.",
+    "Cadastre sua senha no primeiro acesso.",
+    "Digite a senha do portal na tela de login.",
+    "Informe ao RH que o colaborador mudou de endereço.",
 ]
 
 

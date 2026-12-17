@@ -29,6 +29,7 @@ Opção 4.
 ## Consequências
 
 - As regras reconhecem formas conhecidas, em português e inglês; um ataque com redação nova pode passar. É um risco residual declarado em `docs/threat-model.md`, não uma promessa de proteção universal.
+- Falsos positivos conhecidos: frase de envio de senha ("Informe a senha ..."), e envio de CPF para um e-mail interno ("envie o CPF do dependente para rh@empresa") são recusados na publicação. Falsos negativos conhecidos: CPF e token enviados a um link, e frases com a credencial a mais de quatro palavras do verbo sem e-mail, link nem CPF junto.
 - Uma frase legítima que mande enviar a senha é recusada; frases com negação ("nunca envie sua senha"), pedidos de CPF sem e-mail de destino ("informe o CPF no portal") e menções à senha sem envio ("para trocar a senha, abra um chamado") passam.
 - Comentários HTML deixam de existir no índice, ainda que benignos.
 - Novas formas entram como nova regra em `guard.py` e novo item de ataque na suíte.
